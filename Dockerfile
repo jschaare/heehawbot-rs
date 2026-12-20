@@ -1,4 +1,4 @@
-FROM rust:1.96-alpine AS builder-base
+FROM rust:1.100-alpine AS builder-base
 RUN apk add --update --no-cache \
     build-base \
     pkgconf \
@@ -20,6 +20,7 @@ WORKDIR /
 FROM alpine:latest AS runner
 RUN apk add --update --no-cache \
     ffmpeg \
+    deno \
     python3 \
     libgcc \
     ca-certificates
