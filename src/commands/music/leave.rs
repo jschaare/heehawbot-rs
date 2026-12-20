@@ -1,32 +1,30 @@
-use tracing::info;
+use crate::{
+    CommandResult, Context,
+    components::player::{Player, leave_orphaned_call},
+};
 
-use crate::{CommandResult, Context};
+const LEFT: &str = "Left voice channel";
+const FAILED: &str = "Could not leave the voice channel, try again in a moment";
 
-#[poise::command(slash_command, prefix_command, ephemeral)]
+#[poise::command(slash_command, prefix_command, guild_only, ephemeral)]
 pub async fn leave(ctx: Context<'_>) -> CommandResult {
-    let author = ctx.author();
-    let guild_id = match ctx.guild_id() {
-        Some(id) => id,
-        None => {
-            ctx.say("Can only use `/leave` inside a guild").await?;
-            return Ok(());
+    ctx.defer_ephemeral().await?;
+
+    let reply = if Player::get(ctx).is_some() {
+        match Player::controlled_by(ctx).await {
+            Ok(player) => match player.leave().await {
+                Ok(()) => LEFT,
+                Err(_) => FAILED,
+            },
+            Err(problem) => problem,
+        }
+    } else {
+        match leave_orphaned_call(ctx).await {
+            Ok(true) => LEFT,
+            Ok(false) => "Not in a voice channel",
+            Err(_) => FAILED,
         }
     };
-
-    let manager = songbird::get(ctx.serenity_context())
-        .await
-        .expect("Songbird Voice client placed in at initialisation.")
-        .clone();
-
-    if manager.get(guild_id).is_some() {
-        manager.remove(guild_id).await.expect("Failed to leave");
-
-        info!(
-            "guild={} user(name=\"{}\",id={}) disconnected bot from voice channel",
-            guild_id, &author.name, &author.id
-        );
-        ctx.say("Left voice channel").await?;
-    }
-
+    ctx.say(reply).await?;
     Ok(())
 }
