@@ -3,14 +3,13 @@ use crate::{CommandResult, Context, components::player::Player};
 /// Reposts the player embed at the bottom of this channel.
 #[poise::command(slash_command, prefix_command, guild_only, ephemeral)]
 pub async fn queue(ctx: Context<'_>) -> CommandResult {
-    match Player::get(ctx).await {
+    let reply = match Player::get(ctx) {
         Some(player) => {
-            player.post_to(ctx.channel_id()).await;
-            ctx.say("Here you go").await?;
+            player.post_to(ctx.channel_id());
+            "Here you go"
         }
-        None => {
-            ctx.say("Nothing is queued").await?;
-        }
-    }
+        None => "Nothing is queued",
+    };
+    ctx.say(reply).await?;
     Ok(())
 }

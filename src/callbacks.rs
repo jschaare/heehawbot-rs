@@ -1,9 +1,9 @@
 use super::error::BotError;
-use super::{Data, Result};
+use super::{Data, Result, components::player::Players};
 
 use poise::{
-    serenity_prelude::{Context as SerenityContext, Ready},
     Framework,
+    serenity_prelude::{Context as SerenityContext, Ready},
 };
 use tracing::info;
 
@@ -11,6 +11,7 @@ pub async fn on_ready<'a>(
     ctx: &SerenityContext,
     ready: &Ready,
     framework: &Framework<Data, BotError>,
+    players: Players,
 ) -> Result<Data> {
     info!("{} is connected!", ready.user.name);
 
@@ -36,7 +37,5 @@ pub async fn on_ready<'a>(
         .expect("Failed to register commands in dev guild");
     }
 
-    Ok(Data {
-        players: Default::default(),
-    })
+    Ok(Data { players })
 }

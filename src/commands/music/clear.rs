@@ -2,15 +2,13 @@ use crate::{CommandResult, Context, components::player::Player};
 
 #[poise::command(slash_command, prefix_command, guild_only, ephemeral)]
 pub async fn clear(ctx: Context<'_>) -> CommandResult {
-    match Player::get(ctx).await {
-        Some(player) => {
-            player.clear().await;
-            player.refresh(None).await;
-            ctx.say("Cleared the queue").await?;
-        }
-        None => {
-            ctx.say("Nothing is queued").await?;
-        }
-    }
+    let reply = match Player::controlled_by(ctx).await {
+        Ok(player) => match player.clear().await {
+            0 => "Nothing is queued",
+            _ => "Cleared the queue",
+        },
+        Err(problem) => problem,
+    };
+    ctx.say(reply).await?;
     Ok(())
 }

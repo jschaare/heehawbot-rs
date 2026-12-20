@@ -2,14 +2,12 @@ use crate::{CommandResult, Context, components::player::Player};
 
 #[poise::command(slash_command, prefix_command, guild_only, ephemeral)]
 pub async fn skip(ctx: Context<'_>) -> CommandResult {
-    match Player::get(ctx).await {
-        Some(player) => {
-            player.skip().await;
-            ctx.say("Skipped song").await?;
-        }
-        None => {
-            ctx.say("Not in a voice channel to skip in").await?;
-        }
-    }
+    // Waits for the next song to take over
+    ctx.defer_ephemeral().await?;
+    let reply = match Player::controlled_by(ctx).await {
+        Ok(player) => super::describe(player.skip().await, "Skipped"),
+        Err(problem) => problem.to_string(),
+    };
+    ctx.say(reply).await?;
     Ok(())
 }
